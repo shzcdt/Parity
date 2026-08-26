@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: parity
+  profiles:
+    active: dev
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
