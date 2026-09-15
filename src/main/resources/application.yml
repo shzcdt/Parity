@@ -7,3 +7,9 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+
+app:
+  jwt:
+    secret: "parity-dev-secret-change-me-in-production"
+    access-expiration-seconds: 900
+    refresh-expiration-seconds: 1209600
