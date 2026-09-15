@@ -1,6 +1,6 @@
 package com.parity.api;
 
-import org.springframework.http.HttpStatus;
+import com.parity.service.exception.ApiException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -13,6 +13,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class ApiExceptionHandler {
 
     public record ErrorResponse(String code, String message) {
+    }
+
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ErrorResponse> handleApi(ApiException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(new ErrorResponse(ex.getCode(), ex.getMessage()));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
@@ -34,13 +40,13 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+        return ResponseEntity.status(401)
                 .body(new ErrorResponse("INVALID_CREDENTIALS", "Неверный логин или пароль"));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+        return ResponseEntity.status(403)
                 .body(new ErrorResponse("ACCESS_DENIED", "Недостаточно прав"));
     }
 
