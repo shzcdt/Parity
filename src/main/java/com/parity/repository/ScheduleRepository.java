@@ -13,4 +13,8 @@ public interface ScheduleRepository extends JpaRepository<Schedule, Long> {
     @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("SELECT s FROM Schedule s WHERE s.id = :id")
     Optional<Schedule> findByIdForUpdate(Long id);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("UPDATE Schedule s SET s.version = s.version + 1 WHERE s.id = :id")
+    void bumpVersion(Long id);
 }

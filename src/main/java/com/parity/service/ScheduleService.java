@@ -231,6 +231,11 @@ public class ScheduleService {
     }
 
     @Transactional(readOnly = true)
+    public String getTimezone(Long userId, Long scheduleId) {
+        return requireActiveMembership(userId, scheduleId).getSchedule().getTimezone();
+    }
+
+    @Transactional(readOnly = true)
     public Membership requireAdminMembership(Long userId, Long scheduleId) {
         Membership membership = requireActiveMembership(userId, scheduleId);
         requireAdmin(membership);

@@ -2,6 +2,7 @@ package com.parity.api;
 
 import com.parity.service.exception.ApiException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -36,6 +37,12 @@ public class ApiExceptionHandler {
                 .orElse("Validation failed");
         return ResponseEntity.badRequest()
                 .body(new ErrorResponse("VALIDATION_FAILED", detail));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadable(HttpMessageNotReadableException ex) {
+        return ResponseEntity.badRequest()
+                .body(new ErrorResponse("INVALID_JSON", "Некорректное тело запроса"));
     }
 
     @ExceptionHandler(BadCredentialsException.class)
