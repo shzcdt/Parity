@@ -47,13 +47,6 @@ public class ScheduleController {
         scheduleService.delete(principal.id(), scheduleId);
     }
 
-    @PostMapping("/schedules/{scheduleId}/reset")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void reset(@AuthenticationPrincipal UserPrincipal principal,
-                      @PathVariable Long scheduleId) {
-        scheduleService.reset(principal.id(), scheduleId);
-    }
-
     @GetMapping("/me/schedules")
     public List<ScheduleResponse> mySchedules(@AuthenticationPrincipal UserPrincipal principal) {
         return scheduleService.listMine(principal.id());

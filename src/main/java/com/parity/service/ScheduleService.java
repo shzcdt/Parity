@@ -5,8 +5,6 @@ import com.parity.domain.Membership;
 import com.parity.domain.Role;
 import com.parity.domain.Schedule;
 import com.parity.domain.User;
-import com.parity.repository.LessonOverrideRepository;
-import com.parity.repository.LessonRepository;
 import com.parity.repository.MembershipRepository;
 import com.parity.repository.ScheduleRepository;
 import com.parity.repository.UserRepository;
@@ -30,8 +28,6 @@ public class ScheduleService {
     private final ScheduleRepository scheduleRepository;
     private final MembershipRepository membershipRepository;
     private final UserRepository userRepository;
-    private final LessonRepository lessonRepository;
-    private final LessonOverrideRepository lessonOverrideRepository;
     private final PasswordEncoder passwordEncoder;
 
     private final SecureRandom random = new SecureRandom();
@@ -39,14 +35,10 @@ public class ScheduleService {
     public ScheduleService(ScheduleRepository scheduleRepository,
                            MembershipRepository membershipRepository,
                            UserRepository userRepository,
-                           LessonRepository lessonRepository,
-                           LessonOverrideRepository lessonOverrideRepository,
                            PasswordEncoder passwordEncoder) {
         this.scheduleRepository = scheduleRepository;
         this.membershipRepository = membershipRepository;
         this.userRepository = userRepository;
-        this.lessonRepository = lessonRepository;
-        this.lessonOverrideRepository = lessonOverrideRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -119,15 +111,6 @@ public class ScheduleService {
         Membership membership = requireActiveMembership(userId, scheduleId);
         requireAdmin(membership);
         scheduleRepository.delete(membership.getSchedule());
-    }
-
-    @Transactional
-    public void reset(Long userId, Long scheduleId) {
-        Membership membership = requireActiveMembership(userId, scheduleId);
-        requireAdmin(membership);
-        lessonOverrideRepository.deleteByScheduleId(scheduleId);
-        lessonRepository.deleteByScheduleId(scheduleId);
-        lessonRepository.flush();
     }
 
     @Transactional
