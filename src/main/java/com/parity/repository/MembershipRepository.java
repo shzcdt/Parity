@@ -23,6 +23,9 @@ public interface MembershipRepository extends JpaRepository<Membership, Long> {
     @Query("SELECT m.role FROM Membership m WHERE m.schedule.id = :scheduleId AND m.user.id = :userId AND m.leftAt IS NULL")
     Optional<Role> findActiveRole(@Param("scheduleId") Long scheduleId, @Param("userId") Long userId);
 
+    @Query("SELECT m FROM Membership m WHERE m.user.id = :userId AND m.changeSeq > :cursor AND m.changeSeq <= :boundary")
+    List<Membership> findSyncWindow(@Param("userId") Long userId, @Param("cursor") long cursor, @Param("boundary") long boundary);
+
     @Query("SELECT m FROM Membership m JOIN FETCH m.schedule WHERE m.user.id = :userId AND m.leftAt IS NULL")
     List<Membership> findActiveByUserId(@Param("userId") Long userId);
 }

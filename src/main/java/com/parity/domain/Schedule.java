@@ -5,10 +5,12 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
+@EntityListeners(SyncStampListener.class)
 @Table(name = "schedules")
-public class Schedule {
+public class Schedule implements SyncStamps {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -46,6 +48,25 @@ public class Schedule {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    // --- sync-колонки (PROJECT.md §8/§9); version — выше, уже несёт @Version ---
+
+    /** Клиентский UUIDv7 (sync-идентичность поверх BIGINT PK); сервер не генерирует. */
+    @Column
+    private UUID uid;
+
+    /** Штамп sequence sync_change_seq в транзакции записи; null = строка ещё не участвовала в sync. */
+    @Column(name = "change_seq")
+    private Long changeSeq;
+
+    /** Tombstone: null = живая строка. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    /** Последний актор изменения; null = не зафиксирован. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "updated_by")
+    private User updatedBy;
 
     public Long getId() {
         return id;
@@ -125,5 +146,37 @@ public class Schedule {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public UUID getUid() {
+        return uid;
+    }
+
+    public void setUid(UUID uid) {
+        this.uid = uid;
+    }
+
+    public Long getChangeSeq() {
+        return changeSeq;
+    }
+
+    public void setChangeSeq(Long changeSeq) {
+        this.changeSeq = changeSeq;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(Instant deletedAt) {
+        this.deletedAt = deletedAt;
+    }
+
+    public User getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public void setUpdatedBy(User updatedBy) {
+        this.updatedBy = updatedBy;
     }
 }

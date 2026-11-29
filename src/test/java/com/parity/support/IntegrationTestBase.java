@@ -52,7 +52,7 @@ public abstract class IntegrationTestBase {
                 // статус не бросает исключение — проверки статусов делаем сами
                 .defaultStatusHandler(s -> s.isError(), (req, res) -> { })
                 .build();
-        jdbc.execute("TRUNCATE users, schedules, memberships, invites, refresh_tokens, outbox_events, notifications RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE users, schedules, memberships, invites, refresh_tokens, outbox_events, notifications, events, event_exceptions, sync_state RESTART IDENTITY CASCADE");
     }
 
     // --- HTTP helpers ---
