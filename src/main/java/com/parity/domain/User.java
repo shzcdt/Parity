@@ -8,8 +8,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
+@EntityListeners(SyncStampListener.class)
 @Table(name = "users")
-public class User {
+public class User implements SyncStamps {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -10,8 +10,9 @@ import java.time.LocalTime;
 import java.util.UUID;
 
 @Entity
+@EntityListeners(SyncStampListener.class)
 @Table(name = "events")
-public class Event {
+public class Event implements SyncStamps {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

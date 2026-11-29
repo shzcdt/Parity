@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -20,6 +21,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * TTL-чистка неактивных гостей. Личные расписания, membership-и, refresh-токены
      * и уведомления удаляются каскадами FK (ON DELETE CASCADE).
      */
+    @Query("SELECT u FROM User u WHERE u.id = :userId AND u.changeSeq > :cursor AND u.changeSeq <= :boundary")
+    List<User> findSyncWindow(@Param("userId") Long userId, @Param("cursor") long cursor, @Param("boundary") long boundary);
+
     @Modifying
     @Query("DELETE FROM User u WHERE u.anonymous = true AND u.lastActiveAt < :cutoff")
     int deleteInactiveGuests(@Param("cutoff") Instant cutoff);

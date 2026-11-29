@@ -16,8 +16,9 @@ import java.util.UUID;
  * Все переопределяемые поля: NULL = наследовать от мастера серии.
  */
 @Entity
+@EntityListeners(SyncStampListener.class)
 @Table(name = "event_exceptions")
-public class EventException {
+public class EventException implements SyncStamps {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
