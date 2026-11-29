@@ -128,6 +128,20 @@ public class EventEditService {
             exception.setEndTime(timeValue(changes.get("endTime"), "endTime"));
         }
 
+        // Перенос начала без явного конца сохраняет длительность события
+        // (как в Google Calendar): end = start + duration(master).
+        // Заодно гарантирует согласованность пары times для CHECK ck_event_exceptions_times.
+        if (changes.containsKey("startTime") && !changes.containsKey("endTime")
+                && exception.getStartTime() != null) {
+            long durationMinutes = java.time.Duration.between(event.getStartTime(), event.getEndTime()).toMinutes();
+            exception.setEndTime(exception.getStartTime().plusMinutes(durationMinutes));
+        }
+        if (changes.containsKey("startDate") && !changes.containsKey("endDate")
+                && exception.getStartDate() != null) {
+            long durationDays = java.time.temporal.ChronoUnit.DAYS.between(event.getStartDate(), event.getEndDate());
+            exception.setEndDate(exception.getStartDate().plusDays(durationDays));
+        }
+
         OccurrenceValues values = OccurrenceValues.of(event, date, exception);
         validateTimeRange(values.startDate, values.startTime, values.endDate, values.endTime, event.isAllDay());
 
@@ -221,6 +235,17 @@ public class EventEditService {
                 ? dateValue(changes.get("endDate"), "endDate") : effective.endDate;
         LocalTime endTime = changes.containsKey("endTime")
                 ? timeValue(changes.get("endTime"), "endTime") : effective.endTime;
+
+        // Перенос начала без явного конца сохраняет длительность ЭФФЕКТИВНОГО экземпляра
+        // (мастер + исключения), как в Google Calendar.
+        if (!changes.containsKey("endTime") && !event.isAllDay()) {
+            long durationMinutes = java.time.Duration.between(effective.startTime, effective.endTime).toMinutes();
+            endTime = startTime.plusMinutes(durationMinutes);
+        }
+        if (!changes.containsKey("endDate")) {
+            long durationDays = java.time.temporal.ChronoUnit.DAYS.between(effective.startDate, effective.endDate);
+            endDate = startDate.plusDays(durationDays);
+        }
         String location = changes.containsKey("location")
                 ? textValue(changes.get("location"), "location") : effective.location;
         String color = changes.containsKey("color")
@@ -313,7 +338,7 @@ public class EventEditService {
         membershipRepository.findByScheduleIdAndUserIdAndLeftAtIsNull(scheduleId, userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "SCHEDULE_NOT_FOUND",
                         "Расписание не найдено"));
-        scheduleService.requireAdminMembership(userId, scheduleId);
+        scheduleService.requireAdminAccess(userId, scheduleId);
         return event;
     }
 

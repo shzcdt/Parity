@@ -69,7 +69,7 @@ public class EventService {
 
     @Transactional
     public EventResponse create(Long userId, Long scheduleId, CreateEventRequest request) {
-        Schedule schedule = scheduleService.requireAdminMembership(userId, scheduleId).getSchedule();
+        Schedule schedule = scheduleService.requireAdminAccess(userId, scheduleId).schedule();
 
         boolean allDay = request.allDay();
         LocalTime startTime = null;
@@ -357,6 +357,11 @@ public class EventService {
     public void delete(Long userId, Long eventId) {
         Event event = getEventForAdmin(userId, eventId);
         Long scheduleId = event.getSchedule().getId();
+        // Явное удаление исключений (не полагаемся на DB-каскад): снимает pending-insert'ы
+        // из контекста и не оставляет ссылок на удаляемый мастер
+        List<com.parity.domain.EventException> exceptions =
+                exceptionRepository.findByEventIdIn(List.of(eventId));
+        exceptionRepository.deleteAll(exceptions);
         eventRepository.delete(event);
         scheduleRepository.bumpVersion(scheduleId);
     }
@@ -385,7 +390,7 @@ public class EventService {
 
     private Event getEventForAdmin(Long userId, Long eventId) {
         Event event = requireEvent(eventId);
-        scheduleService.requireAdminMembership(userId, event.getSchedule().getId());
+        scheduleService.requireAdminAccess(userId, event.getSchedule().getId());
         return event;
     }
 

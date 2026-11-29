@@ -65,23 +65,23 @@ public final class OccurrenceValues {
         }
         LocalDate startDate = exception.getStartDate() != null ? exception.getStartDate() : occurrenceDate;
         List<String> changed = new ArrayList<>();
-        if (!Objects.equals(exception.getTitle(), event.getTitle())) {
+        if (isOverridden(exception.getTitle(), event.getTitle())) {
             changed.add(FIELD_TITLE);
         }
-        if (!startDate.equals(occurrenceDate) || !Objects.equals(exception.getStartTime(), event.getStartTime())) {
+        if (!startDate.equals(occurrenceDate) || isOverridden(exception.getStartTime(), event.getStartTime())) {
             changed.add(FIELD_START);
         }
         LocalDate endDate = exception.getEndDate() != null
                 ? exception.getEndDate()
                 : inheritedEndDate(event, startDate);
         if (!endDate.equals(inheritedEndDate(event, occurrenceDate))
-                || !Objects.equals(exception.getEndTime(), event.getEndTime())) {
+                || isOverridden(exception.getEndTime(), event.getEndTime())) {
             changed.add(FIELD_END);
         }
-        if (!Objects.equals(exception.getLocation(), event.getLocation())) {
+        if (isOverridden(exception.getLocation(), event.getLocation())) {
             changed.add(FIELD_LOCATION);
         }
-        if (!Objects.equals(exception.getColor(), event.getColor())) {
+        if (isOverridden(exception.getColor(), event.getColor())) {
             changed.add(FIELD_COLOR);
         }
         boolean moved = !startDate.equals(occurrenceDate);
@@ -105,13 +105,32 @@ public final class OccurrenceValues {
         if (exception.isCancelled()) {
             return false;
         }
-        return Objects.equals(exception.getTitle(), event.getTitle())
+        // NULL-поля = «наследовать от мастера», т.е. совпадение; сравниваем только явные override-ы
+        return matchesMaster(exception.getTitle(), event.getTitle())
                 && exception.getStartDate() == null
-                && Objects.equals(exception.getStartTime(), event.getStartTime())
+                && matchesMaster(exception.getStartTime(), event.getStartTime())
                 && exception.getEndDate() == null
-                && Objects.equals(exception.getEndTime(), event.getEndTime())
-                && Objects.equals(exception.getLocation(), event.getLocation())
-                && Objects.equals(exception.getColor(), event.getColor());
+                && matchesMaster(exception.getEndTime(), event.getEndTime())
+                && matchesMaster(exception.getLocation(), event.getLocation())
+                && matchesMaster(exception.getColor(), event.getColor());
+    }
+
+    /** Поле переопределено и отличается от мастера. */
+    private static boolean isOverridden(String override, String inherited) {
+        return override != null && !override.equals(inherited);
+    }
+
+    private static boolean isOverridden(LocalTime override, LocalTime inherited) {
+        return override != null && !override.equals(inherited);
+    }
+
+    /** Явное значение совпадает с мастером (NULL = наследование = совпадение). */
+    private static boolean matchesMaster(String override, String inherited) {
+        return override == null || override.equals(inherited);
+    }
+
+    private static boolean matchesMaster(LocalTime override, LocalTime inherited) {
+        return override == null || override.equals(inherited);
     }
 
     private static OccurrenceValues normal(Event event, LocalDate occurrenceDate) {
