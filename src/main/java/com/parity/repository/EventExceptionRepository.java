@@ -9,10 +9,14 @@ import java.time.LocalDate;
 import java.util.List;
 
 import java.util.Optional;
+import java.util.UUID;
 
 public interface EventExceptionRepository extends JpaRepository<EventException, Long> {
 
     Optional<EventException> findByEventIdAndOccurrenceDate(Long eventId, LocalDate occurrenceDate);
+
+    /** Sync-адресация строки по клиентскому UUID (PROJECT.md §8/§9) — путь push-пайплайна. */
+    Optional<EventException> findByUid(UUID uid);
 
     List<EventException> findByEventIdIn(List<Long> eventIds);
 

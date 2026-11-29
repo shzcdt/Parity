@@ -9,10 +9,14 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
 
     List<Event> findByScheduleIdOrderByIdAsc(Long scheduleId);
+
+    /** Sync-адресация строки по клиентскому UUID (PROJECT.md §8/§9) — путь push-пайплайна. */
+    Optional<Event> findByUid(UUID uid);
 
     Optional<Event> findByIdAndScheduleId(Long id, Long scheduleId);
 

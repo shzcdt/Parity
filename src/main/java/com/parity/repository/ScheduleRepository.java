@@ -10,10 +10,14 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface ScheduleRepository extends JpaRepository<Schedule, Long> {
 
     List<Schedule> findByOwnerId(Long ownerId);
+
+    /** Sync-адресация строки по клиентскому UUID (PROJECT.md §8/§9) — путь push-пайплайна. */
+    Optional<Schedule> findByUid(UUID uid);
 
     /** Pull-видимость: владелец личного или активный участник группы (tombstone-строки тоже идут в выдачу). */
     @Query("SELECT s FROM Schedule s WHERE s.changeSeq > :cursor AND s.changeSeq <= :boundary AND " +
