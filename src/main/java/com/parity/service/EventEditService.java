@@ -275,7 +275,11 @@ public class EventEditService {
         tail.setRecurrenceKind(event.getRecurrenceKind());
         tail.setRrule(rebuildRrule(event, date, startDate));
         tail.setSeriesEndDate(oldSeriesEndDate);
-        eventRepository.save(tail);
+        // Результат save() обязательно переприсваивать: у Event есть @Version, поэтому
+        // Spring Data считает новый entity «не новым» и уходит в em.merge() — в сессию
+        // попадает копия, а исходный объект остаётся transient (id = null) и ломает
+        // дальнейшие ссылки на него (TransientPropertyValueException на flush).
+        tail = eventRepository.save(tail);
 
         // 5. Перенос исключений: якорь (occurrence_date) не меняется никогда;
         //    исключение ровно на date сливается с хвостом (его эффект уже влит).
