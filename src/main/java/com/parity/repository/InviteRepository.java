@@ -23,4 +23,11 @@ public interface InviteRepository extends JpaRepository<Invite, Long> {
     Optional<Invite> findByCode(String code);
 
     List<Invite> findByScheduleIdAndRevokedAtIsNull(Long scheduleId);
+
+    /** Pull: инвайты видны их создателю (управление через REST, в sync — для консистентности снапшота). */
+    @org.springframework.data.jpa.repository.Query("SELECT i FROM Invite i WHERE i.createdBy.id = :userId " +
+            "AND i.changeSeq > :cursor AND i.changeSeq <= :boundary")
+    List<Invite> findSyncWindow(@org.springframework.data.repository.query.Param("userId") Long userId,
+                                @org.springframework.data.repository.query.Param("cursor") long cursor,
+                                @org.springframework.data.repository.query.Param("boundary") long boundary);
 }

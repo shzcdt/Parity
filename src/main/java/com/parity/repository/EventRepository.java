@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.List;
 import java.util.Optional;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
@@ -28,4 +29,13 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     List<Event> findOverlapping(@Param("scheduleId") Long scheduleId,
                                 @Param("from") LocalDate from,
                                 @Param("to") LocalDate to);
+
+
+    /** Pull-видимость: активный участник расписания или владелец личного. */
+    @org.springframework.data.jpa.repository.Query("SELECT e FROM Event e WHERE e.changeSeq > :cursor " +
+            "AND e.changeSeq <= :boundary AND (e.schedule.owner.id = :userId OR EXISTS " +
+            "(SELECT m.id FROM Membership m WHERE m.schedule = e.schedule AND m.user.id = :userId AND m.leftAt IS NULL))")
+    List<Event> findSyncWindow(@org.springframework.data.repository.query.Param("userId") Long userId,
+                               @org.springframework.data.repository.query.Param("cursor") long cursor,
+                               @org.springframework.data.repository.query.Param("boundary") long boundary);
 }
