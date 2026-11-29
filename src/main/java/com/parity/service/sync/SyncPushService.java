@@ -324,6 +324,7 @@ public class SyncPushService {
                 event.setUid(uid);
                 event.setSchedule(schedule);
                 applyEventFields(event, decodeFields(changedFields(op), EVENT_FIELDS));
+                normalizeEventTz(event);
                 event.setCreatedBy(actor);
                 event.setUpdatedBy(actor);
                 Event saved = eventRepository.save(event);
@@ -346,6 +347,7 @@ public class SyncPushService {
                 var result = SyncMergeRules.mergeEventPerField(eventSnapshot(event), incoming,
                         event.getVersion(), baseVersion(op));
                 applyEventFields(event, result.merged());
+                normalizeEventTz(event);
                 return new AppliedOp(opId, result.conflict() ? APPLIED_CONFLICT : APPLIED,
                         ENTITY_EVENT, event.getId());
             }
@@ -463,6 +465,26 @@ public class SyncPushService {
         snapshot.put("timezone", schedule.getTimezone());
         snapshot.put("guest_access_enabled", schedule.isGuestAccessEnabled());
         return snapshot;
+    }
+
+    /**
+     * Инвариант ck_events_all_day / PROJECT.md §10: timed-событие обязано нести tz_id
+     * (дефолт — таймзона расписания, как в REST-слое EventService.create), all-day —
+     * tz_id запрещён. Клиент может не прислать tz_id — sync не должен ронять запись.
+     */
+    private static void normalizeEventTz(Event event) {
+        if (event.isAllDay()) {
+            event.setTzId(null);
+            return;
+        }
+        if (event.getTzId() == null || event.getTzId().isBlank()) {
+            event.setTzId(event.getSchedule().getTimezone());
+        }
+        try {
+            java.time.ZoneId.of(event.getTzId());
+        } catch (java.time.DateTimeException ex) {
+            throw invalidOp("tz_id: некорректный часовой пояс");
+        }
     }
 
     private static void applyEventFields(Event event, Map<String, Object> fields) {
