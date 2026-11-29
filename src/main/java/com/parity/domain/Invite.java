@@ -20,6 +20,19 @@ public class Invite {
     @Column(name = "token_hash", nullable = false, unique = true)
     private String tokenHash;
 
+    /** Короткий человекочитаемый код (lookup-ключ в режиме «код+пароль»); null для link-only инвайтов. */
+    @Column(unique = true)
+    private String code;
+
+    /** Роль, выдаваемая при вступлении; OWNER инвайтом не выдаётся. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role_granted", nullable = false)
+    private Role roleGranted = Role.MEMBER;
+
+    /** Пароль в режиме «код+пароль»; null = вход без пароля. */
+    @Column(name = "password_hash")
+    private String passwordHash;
+
     @Column(name = "expires_at")
     private Instant expiresAt;
 
@@ -58,6 +71,30 @@ public class Invite {
 
     public String getTokenHash() {
         return tokenHash;
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    public void setCode(String code) {
+        this.code = code;
+    }
+
+    public Role getRoleGranted() {
+        return roleGranted;
+    }
+
+    public void setRoleGranted(Role roleGranted) {
+        this.roleGranted = roleGranted;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 
     public void setTokenHash(String tokenHash) {

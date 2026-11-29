@@ -1,7 +1,9 @@
 package com.parity.api;
 
 import com.parity.domain.Role;
+import com.parity.domain.ScheduleKind;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
@@ -9,27 +11,29 @@ import java.time.Instant;
 public interface ScheduleDtos {
 
     record CreateScheduleRequest(
-            @NotBlank @Size(max = 255) String title,
-            @NotBlank @Size(min = 4, max = 100) String password,
-            @Size(max = 255) String university,
-            @Size(max = 255) String groupName,
-            @NotBlank @Size(max = 64) String timezone) {
+            @NotBlank @Size(max = 255) String name,
+            @NotNull ScheduleKind kind,
+            @Size(max = 20) String color,
+            @Size(max = 64) String timezone,
+            Boolean guestAccessEnabled) {
     }
 
+    /** kind != null означает перевод личное ↔ групповое. */
     record UpdateScheduleRequest(
-            @Size(max = 255) String title,
-            @Size(min = 4, max = 100) String password,
-            @Size(max = 255) String university,
-            @Size(max = 255) String groupName,
-            @Size(max = 64) String timezone) {
+            @Size(max = 255) String name,
+            @Size(max = 20) String color,
+            @Size(max = 64) String timezone,
+            Boolean guestAccessEnabled,
+            ScheduleKind kind) {
     }
 
+    /** currentUserRole: для личного расписания владельцу отдаётся OWNER, для гостя без членства — null. */
     record ScheduleResponse(
             Long id,
-            String title,
-            String joinCode,
-            String university,
-            String groupName,
+            ScheduleKind kind,
+            String name,
+            String color,
+            boolean guestAccessEnabled,
             String timezone,
             long version,
             Role currentUserRole,
@@ -38,10 +42,10 @@ public interface ScheduleDtos {
         public static ScheduleResponse of(com.parity.domain.Schedule schedule, Role role) {
             return new ScheduleResponse(
                     schedule.getId(),
-                    schedule.getTitle(),
-                    schedule.getJoinCode(),
-                    schedule.getUniversity(),
-                    schedule.getGroupName(),
+                    schedule.getKind(),
+                    schedule.getName(),
+                    schedule.getColor(),
+                    schedule.isGuestAccessEnabled(),
                     schedule.getTimezone(),
                     schedule.getVersion(),
                     role,
@@ -49,9 +53,8 @@ public interface ScheduleDtos {
         }
     }
 
-    record JoinRequest(
-            @NotBlank String joinCode,
-            @NotBlank String password) {
+    record TransferOwnershipRequest(
+            @NotNull Long targetMembershipId) {
     }
 
     record MemberResponse(

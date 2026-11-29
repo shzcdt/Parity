@@ -48,6 +48,9 @@ public class JwtService {
                 "sub", user.getId().toString(),
                 "username", user.getUsername(),
                 "type", "refresh",
+                // jti делает каждый refresh уникальным даже при одинаковых iat/exp (иначе
+                // два токена за одну секунду совпадают байт-в-байт и ломают unique token_hash)
+                "jti", java.util.UUID.randomUUID().toString(),
                 "iat", now.getEpochSecond(),
                 "exp", now.plusSeconds(refreshExpirationSeconds).getEpochSecond()
         ));

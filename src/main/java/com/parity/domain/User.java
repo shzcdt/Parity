@@ -20,6 +20,14 @@ public class User {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
+    /** Гость = полноценная учётка; при регистрации происходит upgrade этой же строки. */
+    @Column(name = "is_anonymous", nullable = false)
+    private boolean anonymous;
+
+    /** Обновляется при login/refresh; по нему TTL-чистка неактивных гостей. */
+    @Column(name = "last_active_at")
+    private Instant lastActiveAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -50,6 +58,22 @@ public class User {
 
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public boolean isAnonymous() {
+        return anonymous;
+    }
+
+    public void setAnonymous(boolean anonymous) {
+        this.anonymous = anonymous;
+    }
+
+    public Instant getLastActiveAt() {
+        return lastActiveAt;
+    }
+
+    public void setLastActiveAt(Instant lastActiveAt) {
+        this.lastActiveAt = lastActiveAt;
     }
 
     public Instant getCreatedAt() {

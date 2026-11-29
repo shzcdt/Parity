@@ -21,7 +21,7 @@ public interface AuthDtos {
     record TokenResponse(String accessToken, String refreshToken, long expiresIn) {
     }
 
-    record UserResponse(Long id, String username) {
+    record UserResponse(Long id, String username, boolean isAnonymous) {
     }
 
     record PatchMeRequest(

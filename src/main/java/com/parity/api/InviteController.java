@@ -47,9 +47,19 @@ public class InviteController {
         return inviteService.info(token);
     }
 
+    /** Вступление по ссылке/QR; password обязателен, если инвайт создан в режиме «код+пароль». */
     @PostMapping("/invites/{token}/accept")
     public com.parity.api.ScheduleDtos.ScheduleResponse accept(@AuthenticationPrincipal UserPrincipal principal,
-                                                               @PathVariable String token) {
-        return inviteService.accept(principal.id(), token);
+                                                               @PathVariable String token,
+                                                               @RequestBody(required = false) AcceptInviteRequest request) {
+        String password = request != null ? request.password() : null;
+        return inviteService.acceptByToken(principal.id(), token, password);
+    }
+
+    /** Вступление по коду+паролю — тот же инвайт, код = lookup-ключ. */
+    @PostMapping("/schedules/join")
+    public com.parity.api.ScheduleDtos.ScheduleResponse joinByCode(@AuthenticationPrincipal UserPrincipal principal,
+                                                                   @Valid @RequestBody JoinByCodeRequest request) {
+        return inviteService.acceptByCode(principal.id(), request);
     }
 }

@@ -17,6 +17,12 @@ public interface MembershipRepository extends JpaRepository<Membership, Long> {
 
     long countByScheduleIdAndRoleAndLeftAtIsNull(Long scheduleId, Role role);
 
+    long countByScheduleIdAndLeftAtIsNull(Long scheduleId);
+
+    /** Роль без загрузки сущности — чтобы delete расписания не тащил managed Membership в сессию. */
+    @Query("SELECT m.role FROM Membership m WHERE m.schedule.id = :scheduleId AND m.user.id = :userId AND m.leftAt IS NULL")
+    Optional<Role> findActiveRole(@Param("scheduleId") Long scheduleId, @Param("userId") Long userId);
+
     @Query("SELECT m FROM Membership m JOIN FETCH m.schedule WHERE m.user.id = :userId AND m.leftAt IS NULL")
     List<Membership> findActiveByUserId(@Param("userId") Long userId);
 }

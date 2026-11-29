@@ -52,12 +52,6 @@ public class ScheduleController {
         return scheduleService.listMine(principal.id());
     }
 
-    @PostMapping("/schedules/join")
-    public ScheduleResponse join(@AuthenticationPrincipal UserPrincipal principal,
-                                 @Valid @RequestBody JoinRequest request) {
-        return scheduleService.joinByCode(principal.id(), request);
-    }
-
     @PostMapping("/schedules/{scheduleId}/leave")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void leave(@AuthenticationPrincipal UserPrincipal principal,
@@ -76,6 +70,21 @@ public class ScheduleController {
                                   @PathVariable Long scheduleId,
                                   @PathVariable Long membershipId) {
         return scheduleService.promote(principal.id(), scheduleId, membershipId);
+    }
+
+    @PostMapping("/schedules/{scheduleId}/members/{membershipId}/demote")
+    public MemberResponse demote(@AuthenticationPrincipal UserPrincipal principal,
+                                 @PathVariable Long scheduleId,
+                                 @PathVariable Long membershipId) {
+        return scheduleService.demote(principal.id(), scheduleId, membershipId);
+    }
+
+    /** Передача роли создателя (PROJECT.md 5.4: создатель покидает группу только после передачи). */
+    @PostMapping("/schedules/{scheduleId}/owner")
+    public MemberResponse transferOwnership(@AuthenticationPrincipal UserPrincipal principal,
+                                            @PathVariable Long scheduleId,
+                                            @Valid @RequestBody TransferOwnershipRequest request) {
+        return scheduleService.transferOwnership(principal.id(), scheduleId, request.targetMembershipId());
     }
 
     @DeleteMapping("/schedules/{scheduleId}/members/{membershipId}")

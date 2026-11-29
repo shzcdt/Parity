@@ -2,6 +2,7 @@ plugins {
 	java
 	id("org.springframework.boot") version "4.1.1"
 	id("io.spring.dependency-management") version "1.1.7"
+	id("jacoco")
 }
 
 group = "com.parity"
@@ -35,4 +36,42 @@ dependencies {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+	finalizedBy(tasks.jacocoTestReport)
+}
+
+// Гейт качества: service + security (см. PROGRESS.md, Фаза 0)
+tasks.jacocoTestReport {
+	dependsOn(tasks.test)
+	reports {
+		csv.required = true
+		html.required = true
+	}
+}
+
+tasks.jacocoTestCoverageVerification {
+	dependsOn(tasks.test)
+	violationRules {
+		rule {
+			element = "BUNDLE"
+			includes = listOf("com.parity.service.*", "com.parity.security.*")
+			limit {
+				counter = "LINE"
+				value = "COVEREDRATIO"
+				minimum = "0.85".toBigDecimal()
+			}
+		}
+		rule {
+			element = "BUNDLE"
+			includes = listOf("com.parity.service.*")
+			limit {
+				counter = "BRANCH"
+				value = "COVEREDRATIO"
+				minimum = "0.75".toBigDecimal()
+			}
+		}
+	}
+}
+
+tasks.check {
+	dependsOn(tasks.jacocoTestCoverageVerification)
 }

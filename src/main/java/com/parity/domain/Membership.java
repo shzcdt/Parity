@@ -26,6 +26,10 @@ public class Membership {
     @Column(nullable = false)
     private Role role;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private MembershipStatus status = MembershipStatus.ACTIVE;
+
     @Column(name = "notification_enabled", nullable = false)
     private boolean notificationEnabled = true;
 
@@ -74,6 +78,14 @@ public class Membership {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    public MembershipStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(MembershipStatus status) {
+        this.status = status;
     }
 
     public boolean isNotificationEnabled() {

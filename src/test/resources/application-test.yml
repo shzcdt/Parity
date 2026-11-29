@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5433/parity_test
+    username: parity
+    password: parity
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+app:
+  jwt:
+    secret: "test-secret-test-secret-test-secret"
+    access-expiration-seconds: 900
+    refresh-expiration-seconds: 1209600
+  guest:
+    ttl-days: 90
+    cleanup-cron: "0 0 4 * * *"
+
+logging:
+  level:
+    org.hibernate.SQL: warn

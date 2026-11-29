@@ -14,17 +14,23 @@ public class Schedule {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String title;
+    private ScheduleKind kind;
 
-    @Column(name = "join_code", nullable = false, unique = true)
-    private String joinCode;
+    @Column(nullable = false)
+    private String name;
 
-    @Column(name = "password_hash", nullable = false)
-    private String passwordHash;
+    private String color;
 
-    private String university;
-    private String groupName;
+    /** Группы с выключенным флагом не принимают гостей. Для PERSONAL не используется. */
+    @Column(name = "guest_access_enabled", nullable = false)
+    private boolean guestAccessEnabled = false;
+
+    /** Владелец личного расписания; для GROUP всегда null (владение — через membership OWNER). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_user_id")
+    private User owner;
 
     @Column(nullable = false)
     private String timezone;
@@ -49,44 +55,44 @@ public class Schedule {
         this.id = id;
     }
 
-    public String getTitle() {
-        return title;
+    public ScheduleKind getKind() {
+        return kind;
     }
 
-    public void setTitle(String title) {
-        this.title = title;
+    public void setKind(ScheduleKind kind) {
+        this.kind = kind;
     }
 
-    public String getJoinCode() {
-        return joinCode;
+    public String getName() {
+        return name;
     }
 
-    public void setJoinCode(String joinCode) {
-        this.joinCode = joinCode;
+    public void setName(String name) {
+        this.name = name;
     }
 
-    public String getPasswordHash() {
-        return passwordHash;
+    public String getColor() {
+        return color;
     }
 
-    public void setPasswordHash(String passwordHash) {
-        this.passwordHash = passwordHash;
+    public void setColor(String color) {
+        this.color = color;
     }
 
-    public String getUniversity() {
-        return university;
+    public boolean isGuestAccessEnabled() {
+        return guestAccessEnabled;
     }
 
-    public void setUniversity(String university) {
-        this.university = university;
+    public void setGuestAccessEnabled(boolean guestAccessEnabled) {
+        this.guestAccessEnabled = guestAccessEnabled;
     }
 
-    public String getGroupName() {
-        return groupName;
+    public User getOwner() {
+        return owner;
     }
 
-    public void setGroupName(String groupName) {
-        this.groupName = groupName;
+    public void setOwner(User owner) {
+        this.owner = owner;
     }
 
     public String getTimezone() {

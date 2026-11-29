@@ -1,8 +1,10 @@
 package com.parity.api;
 
+import com.parity.security.UserPrincipal;
 import com.parity.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import static com.parity.api.AuthDtos.*;
@@ -17,10 +19,21 @@ public class AuthController {
         this.authService = authService;
     }
 
-    @PostMapping("/register")
+    /** Первый запуск приложения: создание гостевой учётки с её JWT и дефолтным «Моё расписание». */
+    @PostMapping("/guest")
     @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse register(@Valid @RequestBody RegisterRequest request) {
-        return authService.register(request);
+    public TokenResponse createGuest() {
+        return authService.createGuest();
+    }
+
+    /**
+     * Регистрация. Без Authorization-заголовка — новая учётка;
+     * с гостевым JWT — upgrade той же учётной записи (данные сохраняются).
+     */
+    @PostMapping("/register")
+    public TokenResponse register(@AuthenticationPrincipal UserPrincipal principal,
+                                  @Valid @RequestBody RegisterRequest request) {
+        return authService.register(principal != null ? principal.id() : null, request);
     }
 
     @PostMapping("/login")

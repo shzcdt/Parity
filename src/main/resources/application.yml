@@ -13,3 +13,6 @@ app:
     secret: "parity-dev-secret-change-me-in-production"
     access-expiration-seconds: 900
     refresh-expiration-seconds: 1209600
+  guest:
+    ttl-days: 90
+    cleanup-cron: "0 0 4 * * *"

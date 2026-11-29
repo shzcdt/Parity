@@ -1,6 +1,8 @@
 package com.parity.api;
 
 import com.parity.service.exception.ApiException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -12,6 +14,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     public record ErrorResponse(String code, String message) {
     }
@@ -55,6 +59,14 @@ public class ApiExceptionHandler {
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(403)
                 .body(new ErrorResponse("ACCESS_DENIED", "Недостаточно прав"));
+    }
+
+    // Серверные ошибки не должны маскироваться под 401/403 — отдаём честный 500
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex) {
+        log.error("Unhandled exception", ex);
+        return ResponseEntity.status(500)
+                .body(new ErrorResponse("INTERNAL_ERROR", "Внутренняя ошибка сервера"));
     }
 
     private String reasonToCode(String reason) {
