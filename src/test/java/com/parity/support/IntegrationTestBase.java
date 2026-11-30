@@ -91,6 +91,10 @@ public abstract class IntegrationTestBase {
         return call("PATCH", path, bearer, body);
     }
 
+    protected Resp put(String path, String bearer, Object body) {
+        return call("PUT", path, bearer, body);
+    }
+
     protected Resp delete(String path, String bearer) {
         return call("DELETE", path, bearer, null);
     }

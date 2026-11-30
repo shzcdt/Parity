@@ -2,6 +2,7 @@ package com.parity.domain;
 
 import tools.jackson.databind.JsonNode;
 import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 
 import java.time.Instant;
@@ -43,6 +44,7 @@ public class Notification {
     @Column(name = "payload", columnDefinition = "jsonb")
     private JsonNode payload;
 
+    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
