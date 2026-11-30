@@ -52,19 +52,22 @@ public class EventService {
     private final ScheduleRepository scheduleRepository;
     private final ScheduleService scheduleService;
     private final OccurrenceService occurrenceService;
+    private final EventChangeRecorder changeRecorder;
 
     public EventService(EventRepository eventRepository,
                         EventExceptionRepository exceptionRepository,
                         MembershipRepository membershipRepository,
                         ScheduleRepository scheduleRepository,
                         ScheduleService scheduleService,
-                        OccurrenceService occurrenceService) {
+                        OccurrenceService occurrenceService,
+                        EventChangeRecorder changeRecorder) {
         this.eventRepository = eventRepository;
         this.exceptionRepository = exceptionRepository;
         this.membershipRepository = membershipRepository;
         this.scheduleRepository = scheduleRepository;
         this.scheduleService = scheduleService;
         this.occurrenceService = occurrenceService;
+        this.changeRecorder = changeRecorder;
     }
 
     @Transactional
@@ -132,6 +135,17 @@ public class EventService {
 
         Event saved = eventRepository.save(event);
         scheduleRepository.bumpVersion(scheduleId);
+
+        Map<String, Object> createdDiff = new java.util.LinkedHashMap<>();
+        createdDiff.put("created", true);
+        createdDiff.put("title", saved.getTitle());
+        createdDiff.put("start_date", saved.getStartDate());
+        createdDiff.put("start_time", saved.getStartTime());
+        createdDiff.put("end_date", saved.getEndDate());
+        createdDiff.put("end_time", saved.getEndTime());
+        createdDiff.put("all_day", saved.isAllDay());
+        createdDiff.put("recurrence_kind", saved.getRecurrenceKind() != null ? saved.getRecurrenceKind().name() : null);
+        changeRecorder.record(saved, userId, com.parity.domain.NotificationAction.CREATED, createdDiff, null);
         return EventResponse.of(saved);
     }
 
@@ -329,6 +343,8 @@ public class EventService {
                     "Дата окончания серии не может быть раньше даты начала");
         }
 
+        Map<String, Object> oldValues = eventSnapshot(event);
+
         event.setTitle(title);
         event.setDescription(description);
         event.setLocation(location);
@@ -350,6 +366,9 @@ public class EventService {
 
         Event saved = eventRepository.save(event);
         scheduleRepository.bumpVersion(saved.getSchedule().getId());
+
+        var diff = changeRecorder.fieldDiff(oldValues, eventSnapshot(saved));
+        changeRecorder.recordNode(saved, userId, changeRecorder.resolveAction(diff), diff, null);
         return EventResponse.of(saved);
     }
 
@@ -364,6 +383,7 @@ public class EventService {
         exceptionRepository.deleteAll(exceptions);
         eventRepository.delete(event);
         scheduleRepository.bumpVersion(scheduleId);
+        changeRecorder.recordDeleted(event, userId);
     }
 
     @Transactional(readOnly = true)
@@ -380,6 +400,25 @@ public class EventService {
     public List<OccurrenceService.Occurrence> todayOccurrences(Long userId, Long scheduleId) {
         requireActiveMembership(userId, scheduleId);
         return occurrenceService.todayOccurrences(scheduleId);
+    }
+
+    /** Снимок значений события по белому списку diff-полей (snake_case, как в sync). */
+    private Map<String, Object> eventSnapshot(Event event) {
+        Map<String, Object> snapshot = new java.util.LinkedHashMap<>();
+        snapshot.put("title", event.getTitle());
+        snapshot.put("description", event.getDescription());
+        snapshot.put("location", event.getLocation());
+        snapshot.put("color", event.getColor());
+        snapshot.put("start_date", event.getStartDate());
+        snapshot.put("start_time", event.getStartTime());
+        snapshot.put("end_date", event.getEndDate());
+        snapshot.put("end_time", event.getEndTime());
+        snapshot.put("tz_id", event.getTzId());
+        snapshot.put("recurrence_kind", event.getRecurrenceKind() != null ? event.getRecurrenceKind().name() : null);
+        snapshot.put("rrule", event.getRrule());
+        snapshot.put("series_end_date", event.getSeriesEndDate());
+        snapshot.put("all_day", event.isAllDay());
+        return snapshot;
     }
 
     private Event getEventForUser(Long userId, Long eventId) {
