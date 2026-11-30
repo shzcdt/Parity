@@ -21,6 +21,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Правка, отмена и восстановление отдельных экземпляров серий,
@@ -52,17 +53,20 @@ public class EventEditService {
     private final MembershipRepository membershipRepository;
     private final ScheduleRepository scheduleRepository;
     private final ScheduleService scheduleService;
+    private final EventChangeRecorder changeRecorder;
 
     public EventEditService(EventRepository eventRepository,
                             EventExceptionRepository exceptionRepository,
                             MembershipRepository membershipRepository,
                             ScheduleRepository scheduleRepository,
-                            ScheduleService scheduleService) {
+                            ScheduleService scheduleService,
+                            EventChangeRecorder changeRecorder) {
         this.eventRepository = eventRepository;
         this.exceptionRepository = exceptionRepository;
         this.membershipRepository = membershipRepository;
         this.scheduleRepository = scheduleRepository;
         this.scheduleService = scheduleService;
+        this.changeRecorder = changeRecorder;
     }
 
     // ------------------------------------------------------------------ edit
@@ -92,19 +96,20 @@ public class EventEditService {
         }
 
         if (SCOPE_THIS_OCCURRENCE.equals(scope)) {
-            return editOccurrence(event, date, existing, changes);
+            return editOccurrence(userId, event, date, existing, changes);
         }
         if (date.equals(event.getStartDate())) {
-            return updateSeriesHead(event, date, changes);
+            return updateSeriesHead(userId, event, date, changes);
         }
         return splitSeries(userId, event, date, existing, changes);
     }
 
     /** THIS_OCCURRENCE: upsert исключения на (event, date). */
-    private OccurrenceEditResponse editOccurrence(Event event, LocalDate date,
+    private OccurrenceEditResponse editOccurrence(Long userId, Event event, LocalDate date,
                                                   EventException existing, Map<String, Object> changes) {
         rejectTimesForAllDay(event, changes);
 
+        OccurrenceValues before = OccurrenceValues.of(event, date, existing);
         EventException exception = existing != null ? existing : newException(event, date);
         if (changes.containsKey("title")) {
             exception.setTitle(textValue(changes.get("title"), "title"));
@@ -150,16 +155,42 @@ public class EventEditService {
                 exceptionRepository.delete(exception);
             }
             scheduleRepository.bumpVersion(event.getSchedule().getId());
+            recordOccurrenceDiff(userId, event, before, OccurrenceValues.of(event, date, null), date, null);
             return new OccurrenceEditResponse(STATUS_EXCEPTION_REMOVED, event.getId(), null, null, null);
         }
         exceptionRepository.save(exception);
         scheduleRepository.bumpVersion(event.getSchedule().getId());
+        recordOccurrenceDiff(userId, event, before, OccurrenceValues.of(event, date, exception), date, null);
         return new OccurrenceEditResponse(STATUS_EXCEPTION_APPLIED, event.getId(), null, null, null);
     }
 
+    /** Diff эффективных значений экземпляра (до/после) → UPDATED/RESCHEDULED event_change. */
+    private void recordOccurrenceDiff(Long userId, Event event, OccurrenceValues before,
+                                      OccurrenceValues after, LocalDate date, UUID editBatchId) {
+        Map<String, Object> oldValues = occurrenceSnapshot(before);
+        Map<String, Object> newValues = occurrenceSnapshot(after);
+        var diff = changeRecorder.fieldDiff(oldValues, newValues);
+        changeRecorder.recordNode(event, userId, changeRecorder.resolveAction(diff), diff, editBatchId);
+    }
+
+    private Map<String, Object> occurrenceSnapshot(OccurrenceValues values) {
+        Map<String, Object> snapshot = new java.util.LinkedHashMap<>();
+        snapshot.put("title", values.title);
+        snapshot.put("start_date", values.startDate);
+        snapshot.put("start_time", values.startTime);
+        snapshot.put("end_date", values.endDate);
+        snapshot.put("end_time", values.endTime);
+        snapshot.put("location", values.location);
+        snapshot.put("color", values.color);
+        return snapshot;
+    }
+
     /** THIS_AND_FUTURE на первом экземпляре: правки применяются к самому мастеру. */
-    private OccurrenceEditResponse updateSeriesHead(Event event, LocalDate date, Map<String, Object> changes) {
+    private OccurrenceEditResponse updateSeriesHead(Long userId, Event event, LocalDate date,
+                                                    Map<String, Object> changes) {
         rejectTimesForAllDay(event, changes);
+
+        Map<String, Object> oldValues = masterSnapshot(event);
 
         if (changes.containsKey("title")) {
             String title = textValue(changes.get("title"), "title");
@@ -199,7 +230,28 @@ public class EventEditService {
 
         eventRepository.save(event);
         scheduleRepository.bumpVersion(event.getSchedule().getId());
+        var diff = changeRecorder.fieldDiff(oldValues, masterSnapshot(event));
+        changeRecorder.recordNode(event, userId, changeRecorder.resolveAction(diff), diff, null);
         return new OccurrenceEditResponse(STATUS_SERIES_UPDATED, event.getId(), null, null, null);
+    }
+
+    /** Снимок мастера по белому списку diff-полей (snake_case, как в sync). */
+    private Map<String, Object> masterSnapshot(Event event) {
+        Map<String, Object> snapshot = new java.util.LinkedHashMap<>();
+        snapshot.put("title", event.getTitle());
+        snapshot.put("description", event.getDescription());
+        snapshot.put("location", event.getLocation());
+        snapshot.put("color", event.getColor());
+        snapshot.put("start_date", event.getStartDate());
+        snapshot.put("start_time", event.getStartTime());
+        snapshot.put("end_date", event.getEndDate());
+        snapshot.put("end_time", event.getEndTime());
+        snapshot.put("tz_id", event.getTzId());
+        snapshot.put("recurrence_kind", event.getRecurrenceKind() != null ? event.getRecurrenceKind().name() : null);
+        snapshot.put("rrule", event.getRrule());
+        snapshot.put("series_end_date", event.getSeriesEndDate());
+        snapshot.put("all_day", event.isAllDay());
+        return snapshot;
     }
 
     /**
@@ -252,6 +304,16 @@ public class EventEditService {
                 ? textValue(changes.get("color"), "color") : effective.color;
         validateTimeRange(startDate, startTime, endDate, endTime, event.isAllDay());
 
+        Map<String, Object> effectiveValues = occurrenceSnapshot(effective);
+        Map<String, Object> targetValues = new java.util.LinkedHashMap<>();
+        targetValues.put("title", title);
+        targetValues.put("start_date", startDate);
+        targetValues.put("start_time", event.isAllDay() ? null : startTime);
+        targetValues.put("end_date", endDate);
+        targetValues.put("end_time", event.isAllDay() ? null : endTime);
+        targetValues.put("location", location);
+        targetValues.put("color", color);
+
         LocalDate oldSeriesEndDate = event.getSeriesEndDate();
 
         // 3. ГОЛОВА: серия заканчивается за день до разреза.
@@ -295,6 +357,13 @@ public class EventEditService {
 
         // 6. Один bump за операцию.
         scheduleRepository.bumpVersion(event.getSchedule().getId());
+
+        // event_change: diff наложенных изменений + маркеры разреза; batch для схлопывания в дайджесте
+        var diff = changeRecorder.fieldDiff(effectiveValues, targetValues);
+        diff.put("series_split", true);
+        diff.put("new_series_event_id", tail.getId());
+        changeRecorder.recordNode(tail, userId, com.parity.domain.NotificationAction.UPDATED,
+                diff, UUID.randomUUID());
         return new OccurrenceEditResponse(STATUS_SERIES_SPLIT, null, event.getId(), tail.getId(), null);
     }
 
@@ -314,6 +383,8 @@ public class EventEditService {
         exception.setCancelled(true);
         exceptionRepository.save(exception);
         scheduleRepository.bumpVersion(event.getSchedule().getId());
+        changeRecorder.record(event, userId, com.parity.domain.NotificationAction.CANCELLED,
+                Map.of("occurrence_date", date, "cancelled", true), null);
         return new CancelResponse(STATUS_CANCELLED, event.getId(), date);
     }
 
@@ -330,6 +401,8 @@ public class EventEditService {
         if (existing != null) {
             exceptionRepository.delete(existing);
             scheduleRepository.bumpVersion(event.getSchedule().getId());
+            changeRecorder.record(event, userId, com.parity.domain.NotificationAction.UPDATED,
+                    Map.of("occurrence_date", date, "cancelled", false), null);
         }
     }
 
