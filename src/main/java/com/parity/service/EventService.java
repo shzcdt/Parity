@@ -381,6 +381,9 @@ public class EventService {
         List<com.parity.domain.EventException> exceptions =
                 exceptionRepository.findByEventIdIn(List.of(eventId));
         exceptionRepository.deleteAll(exceptions);
+        // сначала чистим историю изменений события (pending-строки этой же транзакции
+        // держат ссылку на entity — после delete() flush упал бы с TransientPropertyValueException)
+        changeRecorder.deleteForEvent(eventId);
         eventRepository.delete(event);
         scheduleRepository.bumpVersion(scheduleId);
         changeRecorder.recordDeleted(event, userId);

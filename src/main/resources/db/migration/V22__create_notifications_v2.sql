@@ -55,7 +55,7 @@ ALTER TABLE notifications ADD COLUMN schedule_id      BIGINT;
 ALTER TABLE notifications ADD COLUMN event_change_id  BIGINT;
 ALTER TABLE notifications ADD COLUMN event_id         BIGINT;
 
-ALTER TABLE notifications ADD CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE;
+-- fk_notifications_user уже существует из V7 (то же определение: user_id -> users CASCADE) — не дублируем
 ALTER TABLE notifications ADD CONSTRAINT fk_notifications_schedule FOREIGN KEY (schedule_id) REFERENCES schedules (id) ON DELETE SET NULL;
 ALTER TABLE notifications ADD CONSTRAINT fk_notifications_event_change FOREIGN KEY (event_change_id) REFERENCES event_change (id) ON DELETE SET NULL;
 ALTER TABLE notifications ADD CONSTRAINT fk_notifications_event FOREIGN KEY (event_id) REFERENCES events (id) ON DELETE SET NULL;

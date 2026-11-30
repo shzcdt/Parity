@@ -71,6 +71,16 @@ public class EventChangeRecorder {
         save(event.getSchedule(), event, actorUserId, action, diff, editBatchId);
     }
 
+    /**
+     * Чистит event_change-строки удаляемого события. Обязательный шаг ПЕРЕД
+     * eventRepository.delete(): pending-строки (например, CREATED этой же транзакции)
+     * держат ссылку на entity, и после его удаления flush падает с
+     * TransientPropertyValueException.
+     */
+    public void deleteForEvent(Long eventId) {
+        eventChangeRepository.deleteAll(eventChangeRepository.findByEventId(eventId));
+    }
+
     /** Master-DELETE: событие удаляется физически — ссылка не сохраняется. */
     public void recordDeleted(Event event, Long actorUserId) {
         save(event.getSchedule(), null, actorUserId, NotificationAction.CANCELLED,
