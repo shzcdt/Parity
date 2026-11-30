@@ -11,4 +11,8 @@ public interface EventChangeRepository extends JpaRepository<EventChange, Long> 
 
     // выборка воркером: новые изменения расписания по порядку
     List<EventChange> findByScheduleIdOrderByCreatedAtAsc(Long scheduleId);
+
+    // история удалённого события не имеет смысла: чистим строки, ссылающиеся на event,
+    // до удаления самого event (иначе pending-строки в контексте роняют flush)
+    List<EventChange> findByEventId(Long eventId);
 }
