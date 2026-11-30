@@ -18,17 +18,20 @@ public class Notification {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "membership_id", nullable = false)
-    private Membership membership;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "schedule_id", nullable = false)
+    // NULL: расписание могли удалить (ON DELETE SET NULL)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "schedule_id")
     private Schedule schedule;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "outbox_event_id", nullable = false)
-    private OutboxEvent outboxEvent;
+    // NULL: изменение могли удалить (ON DELETE SET NULL)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "event_change_id")
+    private EventChange eventChange;
+
+    // NULL: событие могли удалить (ON DELETE SET NULL)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "event_id")
+    private Event event;
 
     @Column(nullable = false)
     private String title;
@@ -62,14 +65,6 @@ public class Notification {
         this.user = user;
     }
 
-    public Membership getMembership() {
-        return membership;
-    }
-
-    public void setMembership(Membership membership) {
-        this.membership = membership;
-    }
-
     public Schedule getSchedule() {
         return schedule;
     }
@@ -78,12 +73,20 @@ public class Notification {
         this.schedule = schedule;
     }
 
-    public OutboxEvent getOutboxEvent() {
-        return outboxEvent;
+    public EventChange getEventChange() {
+        return eventChange;
     }
 
-    public void setOutboxEvent(OutboxEvent outboxEvent) {
-        this.outboxEvent = outboxEvent;
+    public void setEventChange(EventChange eventChange) {
+        this.eventChange = eventChange;
+    }
+
+    public Event getEvent() {
+        return event;
+    }
+
+    public void setEvent(Event event) {
+        this.event = event;
     }
 
     public String getTitle() {
