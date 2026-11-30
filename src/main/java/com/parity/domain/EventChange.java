@@ -42,6 +42,10 @@ public class EventChange {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** NULL = дайджест-воркер ещё не разослал изменение (V23). */
+    @Column(name = "processed_at")
+    private Instant processedAt;
+
     public Long getId() {
         return id;
     }
@@ -96,6 +100,14 @@ public class EventChange {
 
     public void setEditBatchId(java.util.UUID editBatchId) {
         this.editBatchId = editBatchId;
+    }
+
+    public Instant getProcessedAt() {
+        return processedAt;
+    }
+
+    public void setProcessedAt(Instant processedAt) {
+        this.processedAt = processedAt;
     }
 
     public Instant getCreatedAt() {
