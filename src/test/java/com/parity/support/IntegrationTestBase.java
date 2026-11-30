@@ -99,6 +99,35 @@ public abstract class IntegrationTestBase {
         return call("DELETE", path, bearer, null);
     }
 
+    /** Multipart POST (импорт .ics: поле file). */
+    protected Resp postMultipart(String path, String bearer, String fileBody) {
+        org.springframework.util.MultiValueMap<String, Object> parts = new org.springframework.util.LinkedMultiValueMap<>();
+        parts.add("file", new org.springframework.core.io.ByteArrayResource(fileBody.getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+            @Override
+            public String getFilename() {
+                return "calendar.ics";
+            }
+        });
+        ResponseEntity<String> e = restClient.post().uri(path)
+                .headers(h -> {
+                    if (bearer != null) {
+                        h.setBearerAuth(bearer);
+                    }
+                })
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(parts)
+                .retrieve().toEntity(String.class);
+        JsonNode node = null;
+        String raw = e.getBody();
+        if (raw != null && !raw.isBlank()) {
+            try {
+                node = mapper.readTree(raw);
+            } catch (Exception ignored) {
+            }
+        }
+        return new Resp(e.getStatusCode().value(), node, raw);
+    }
+
     // --- Domain factories ---
 
     /** Регистрирует пользователя, возвращает access-токен. */
